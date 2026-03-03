@@ -1,0 +1,132 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages ----------
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{geometry}
+\usepackage{hyperref}
+\geometry{letterpaper, margin=1in}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black}
+
+% ---------- Shorthand ----------
+\newcommand{\Normal}{\mathcal{N}}
+\newcommand{\TN}{\mathcal{N}^{+}}
+\newcommand{\GIG}{\mathrm{GIG}}
+\newcommand{\ind}{\mathbf{1}}
+
+\title{\textbf{Extended Asymmetric Laplace Regression (exAL):\\
+Augmented Model and Correct Full Conditionals}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Model and Augmentation}
+
+Fix \(p_0\in(0,1)\). For \(i=1,\dots,n\): \(y_i\in\mathbb{R}\), \(x_i\in\mathbb{R}^p\),
+\(\beta\in\mathbb{R}^p\), \(\sigma>0\), \(\gamma\in(L,U)\).
+Define (dependence on \(p_0\) is implicit)
+\[
+\begin{aligned}
+g(\gamma) &= 2\,\Phi(-|\gamma|)\,e^{\gamma^2/2},\qquad
+p(\gamma)=\ind\{\gamma<0\}+\frac{p_0-\ind\{\gamma<0\}}{g(\gamma)},\\
+A(\gamma) &= \frac{1-2p(\gamma)}{p(\gamma)[1-p(\gamma)]},\qquad
+B(\gamma) = \frac{2}{p(\gamma)[1-p(\gamma)]},\\
+C(\gamma) &= \big(\ind\{\gamma>0\}-p(\gamma)\big)^{-1},\qquad
+\lambda(\gamma):=C(\gamma)\,|\gamma| \ge 0.
+\end{aligned}
+\]
+
+Latents:
+\[
+s_i \stackrel{\text{iid}}{\sim} \TN(0,1),\qquad
+v_i\mid\sigma \stackrel{\text{iid}}{\sim} \mathrm{Exp}\!\left(\text{rate}=1/\sigma\right).
+\]
+
+Observation model (independent over \(i\)):
+\[
+y_i \mid \beta,\sigma,\gamma,s_i,v_i \sim
+\Normal\!\Big(x_i^\top\beta+\lambda(\gamma)\,\sigma\,s_i+A(\gamma)\,v_i,\;\; B(\gamma)\,\sigma\,v_i\Big).
+\]
+
+Let \(X=[x_1^\top;\dots;x_n^\top]\in\mathbb{R}^{n\times p}\),
+\(v=(v_1,\dots,v_n)^\top\), \(s=(s_1,\dots,s_n)^\top\), \(D(v)=\mathrm{diag}(v_1,\dots,v_n)\).
+
+\paragraph{Priors.}
+\[
+\beta\sim\Normal(b_0,V_0),\qquad
+\sigma\sim\mathrm{IG}(a_\sigma,b_\sigma)\ \big[p(\sigma)\propto\sigma^{-(a_\sigma+1)}e^{-b_\sigma/\sigma}\big],\qquad
+\gamma\sim\pi(\gamma)\ \text{on }(L,U).
+\]
+
+\paragraph{GIG parameterization.}
+We use \(\GIG(k,\chi,\psi)\) with density
+\(f(z)\propto z^{k-1}\exp\{-(\chi/z+\psi z)/2\}\), \(z>0\).
+
+\section{Full Conditional Posteriors}
+
+Write \(A\equiv A(\gamma)\), \(B\equiv B(\gamma)\), \(\lambda\equiv\lambda(\gamma)\),
+and \(W=(B\sigma)^{-1}\,D(v)^{-1}\).
+
+\subsection*{1) \(\beta\mid\cdot\) (Gaussian)}
+\[
+\boxed{\
+\beta\mid\sigma,\gamma,s,v,y \sim \Normal(m_\beta,V_\beta),\quad
+V_\beta=(V_0^{-1}+X^\top W X)^{-1},\quad
+m_\beta=V_\beta\Big(V_0^{-1}b_0+X^\top W \,[y-\lambda\,\sigma\,s-A\,v]\Big).
+}
+\]
+
+\subsection*{2) \(v_i\mid\cdot\) (GIG; independent over \(i\))}
+\[
+\boxed{\
+v_i \mid \beta,\sigma,\gamma,s_i,y_i \sim
+\GIG\!\left(\tfrac12,\ \chi_i,\ \psi\right),\quad
+\chi_i=\frac{\big(y_i-x_i^\top\beta-\lambda\,\sigma\,s_i\big)^2}{B\,\sigma},\quad
+\psi=\frac{A^2}{B\,\sigma}+\frac{2}{\sigma}.
+}
+\]
+
+\subsection*{3) \(s_i\mid\cdot\) (truncated Normal on \((0,\infty)\); independent over \(i\))}
+\[
+\boxed{\
+s_i \mid \beta,\sigma,\gamma,v_i,y_i \sim
+\Normal(\mu_{s_i},\tau_{s_i}^2)\ \text{truncated to }(0,\infty),
+}
+\]
+\[
+\boxed{\
+\tau_{s_i}^2=\Big(1+\frac{\lambda^2\,\sigma}{B\,v_i}\Big)^{-1},\qquad
+\mu_{s_i}=\tau_{s_i}^2\;\frac{\lambda\,[\,y_i-x_i^\top\beta-A\,v_i\,]}{B\,v_i}.
+}
+\]
+% (σ sits in the variance term's precision, not in the mean's denominator.)
+
+\subsection*{4) \(\sigma\mid\cdot\) (GIG)}
+\[
+\boxed{\
+\log p(\sigma\mid\cdot)=(k_\sigma-1)\log\sigma-\tfrac12\Big(\frac{\chi_\sigma}{\sigma}+\psi_\sigma\,\sigma\Big)+\text{const},\quad
+k_\sigma=-(a_\sigma+\tfrac{3}{2}n),
+}
+\]
+\[
+\boxed{\
+\chi_\sigma=\frac{1}{B}\sum_{i=1}^n\frac{\big(y_i-x_i^\top\beta-A\,v_i\big)^2}{v_i}
++2\sum_{i=1}^n v_i+2\,b_\sigma,\qquad
+\psi_\sigma=\frac{\lambda^2}{B}\sum_{i=1}^n\frac{s_i^2}{v_i}.
+}
+\]
+Hence \(\sigma\mid\cdot\sim \GIG(k_\sigma,\chi_\sigma,\psi_\sigma)\).
+
+\subsection*{5) \(\gamma\mid\cdot\) (nonconjugate kernel)}
+\[
+\boxed{\
+\pi(\gamma\mid\beta,\sigma,s,v,y)\ \propto\
+\pi(\gamma)\,B(\gamma)^{-n/2}\,
+\exp\!\left\{-\frac{1}{2\,B(\gamma)\,\sigma}\sum_{i=1}^n
+\frac{\big(y_i-x_i^\top\beta-A(\gamma)\,v_i-\lambda(\gamma)\,\sigma\,s_i\big)^2}{v_i}\right\}
+\ind_{(L,U)}(\gamma).
+}
+\]
+
+\end{document}
